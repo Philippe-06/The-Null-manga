@@ -3,7 +3,8 @@
 (() => {
   'use strict';
 
-  const LAST = 82;                       // dernière page (0 = couverture)
+  const LAST = 83;                       // 0 = couverture, 1-82 = pages, 83 = « À suivre »
+  const PAGES = 82;
   const KEY = 'null-t1-page';
   const SEEN = 'null-t1-intro';
   const src = i => `/pages/${String(i).padStart(2, '0')}.webp`;
@@ -233,7 +234,7 @@
   function updateResume() {
     const saved = parseInt(store.get(KEY), 10);
     const btn = $('resume');
-    if (saved > 1 && saved <= LAST) { btn.hidden = false; btn.textContent = `Reprendre page ${saved}`; btn.dataset.page = saved; }
+    if (saved > 1 && saved <= PAGES) { btn.hidden = false; btn.textContent = `Reprendre page ${saved}`; btn.dataset.page = saved; }
     else btn.hidden = true;
   }
 
@@ -279,15 +280,47 @@
     baseImg.alt = i === 0 ? 'Couverture' : `Page ${i}`;
     flip.style.visibility = 'hidden';
     shade.style.opacity = '0';
-    $('count').textContent = i === 0 ? 'Couverture' : `${i} / ${LAST}`;
+    $('count').textContent = label(i);
+    resetZoom(false);
     $('range').value = i;
     const chap = $('chap');
     let cur = '0';
     for (const o of chap.options) if (+o.value <= i) cur = o.value;
     chap.value = cur;
-    if (i > 0) store.set(KEY, String(i));
+    if (i > 0 && i <= PAGES) store.set(KEY, String(i));
     history.replaceState(null, '', `#p${i}`);
     preloadAround(i);
+  }
+
+  function label(i) { return i === 0 ? 'Couverture' : i > PAGES ? 'À suivre' : `${i} / ${PAGES}`; }
+
+  /* ---- zoom ---- */
+  const z = { s: 1, tx: 0, ty: 0 };
+  function clampZoom() {
+    const w = book.offsetWidth * z.s, h = book.offsetHeight * z.s;
+    const lx = w > innerWidth ? (w - innerWidth) / 2 + 24 : 0;
+    const ly = h > innerHeight ? (h - innerHeight) / 2 + 24 : 0;
+    z.tx = clamp(z.tx, -lx, lx); z.ty = clamp(z.ty, -ly, ly);
+  }
+  function applyZoom(anim) {
+    clampZoom();
+    if (anim) { book.classList.add('zanim'); setTimeout(() => book.classList.remove('zanim'), 300); }
+    book.style.transform = z.s > 1.001 ? `translate3d(${z.tx.toFixed(1)}px,${z.ty.toFixed(1)}px,0) scale(${z.s.toFixed(3)})` : '';
+    reader.classList.toggle('zoomed', z.s > 1.001);
+  }
+  function resetZoom(anim) { z.s = 1; z.tx = 0; z.ty = 0; applyZoom(anim); }
+  // zoom vers un facteur s autour d'un point écran (cx, cy)
+  function zoomAt(s, cx, cy, anim) {
+    s = clamp(s, 1, 4);
+    const mx = cx - innerWidth / 2, my = cy - innerHeight / 2;
+    z.tx = mx - (mx - z.tx) * (s / z.s);
+    z.ty = my - (my - z.ty) * (s / z.s);
+    z.s = s;
+    if (s <= 1.001) { z.tx = 0; z.ty = 0; }
+    applyZoom(anim);
+  }
+  function toggleZoom(cx = innerWidth / 2, cy = innerHeight / 2) {
+    if (z.s > 1.001) resetZoom(true); else zoomAt(2.2, cx, cy, true);
   }
 
   function setAngle(a) {              // a ∈ [-180, 0]
@@ -351,14 +384,65 @@
     show(i);
   }
 
-  /* ---- glisser (doigt / souris) : la page suit le geste ---- */
-  let drag = null;
+  /* ---- gestes : glisser pour tourner, pincer / double-toucher pour zoomer ---- */
+  const pts = new Map();
+  let drag = null, pinch = null, pan = null, lastTap = { t: 0, x: 0, y: 0 }, tapTimer = 0;
+
+  function cancelDrag() {
+    if (drag && drag.c) { setAngle(drag.c.from); settle(drag.c, false); }
+    drag = null;
+  }
+  function tap(e) {
+    const now = performance.now();
+    const dbl = now - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
+    lastTap = { t: dbl ? 0 : now, x: e.clientX, y: e.clientY };
+    if (dbl) { clearTimeout(tapTimer); toggleZoom(e.clientX, e.clientY); return; }
+    if (z.s > 1.001) return;                       // zoomé : on attend un éventuel double-toucher
+    const b = book.getBoundingClientRect();
+    const x = (e.clientX - b.left) / b.width;
+    if (x > 0.68) turn(1);
+    else if (x < 0.32) turn(-1);
+    else { clearTimeout(tapTimer); tapTimer = setTimeout(toggleUI, 280); }
+  }
+
   stage.addEventListener('pointerdown', e => {
-    if (busy || e.button > 0) return;
-    drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), axis: null, c: null, p: 0, hist: [] };
+    if (e.button > 0) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stage.setPointerCapture(e.pointerId);
+    if (pts.size === 2) {                          // début du pincement
+      cancelDrag(); pan = null;
+      const [p1, p2] = [...pts.values()];
+      pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, s0: z.s, tx0: z.tx, ty0: z.ty,
+        mx0: (p1.x + p2.x) / 2 - innerWidth / 2, my0: (p1.y + p2.y) / 2 - innerHeight / 2 };
+      return;
+    }
+    if (pts.size > 2 || busy) return;
+    if (z.s > 1.001) { pan = { x0: e.clientX, y0: e.clientY, tx0: z.tx, ty0: z.ty, moved: false }; return; }
+    drag = { x0: e.clientX, y0: e.clientY, axis: null, c: null, p: 0, hist: [] };
   });
+
   stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) {
+      if (pts.size < 2) return;
+      const [p1, p2] = [...pts.values()];
+      const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      const s = clamp(pinch.s0 * d / pinch.d0, 1, 4);
+      const mx = (p1.x + p2.x) / 2 - innerWidth / 2, my = (p1.y + p2.y) / 2 - innerHeight / 2;
+      z.tx = mx - (pinch.mx0 - pinch.tx0) * (s / pinch.s0);
+      z.ty = my - (pinch.my0 - pinch.ty0) * (s / pinch.s0);
+      z.s = s;
+      applyZoom(false);
+      return;
+    }
+    if (pan) {
+      const dx = e.clientX - pan.x0, dy = e.clientY - pan.y0;
+      if (Math.hypot(dx, dy) > 6) pan.moved = true;
+      z.tx = pan.tx0 + dx; z.ty = pan.ty0 + dy;
+      applyZoom(false);
+      return;
+    }
     if (!drag) return;
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.axis) {
@@ -377,17 +461,23 @@
     if (drag.hist.length > 6) drag.hist.shift();
     setAngle(drag.c.dir > 0 ? -180 * drag.p : -180 * (1 - drag.p));
   });
-  const endDrag = async e => {
-    if (!drag) return;
-    const g = drag; drag = null;
-    if (!g.axis) {                      // simple toucher
-      const b = book.getBoundingClientRect();
-      const x = (e.clientX - b.left) / b.width;
-      if (x > 0.68) turn(1);
-      else if (x < 0.32) turn(-1);
-      else toggleUI();
+
+  const endPointer = async e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pinch) {
+      if (pts.size < 2) {
+        pinch = null;
+        if (z.s < 1.08) resetZoom(true);
+        // le doigt restant peut continuer à déplacer la page zoomée
+        if (pts.size === 1 && z.s > 1.001) { const p = [...pts.values()][0]; pan = { x0: p.x, y0: p.y, tx0: z.tx, ty0: z.ty, moved: true }; }
+      }
       return;
     }
+    if (pan) { const g = pan; pan = null; if (!g.moved && e.type === 'pointerup') tap(e); return; }
+    if (!drag) return;
+    const g = drag; drag = null;
+    if (!g.axis) { if (e.type === 'pointerup') tap(e); return; }
     if (!g.c) return;
     const h = g.hist, v = h.length > 1 ? (h[h.length - 1].d - h[0].d) / Math.max(1, h[h.length - 1].t - h[0].t) : 0;
     const fling = (-v * g.c.dir) > 0.45;          // geste rapide dans le bon sens
@@ -398,13 +488,16 @@
     await tween(cur, to, reduce ? 0 : 160 + 420 * rest, easeOut);
     await settle(g.c, done);
   };
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('dblclick', e => e.preventDefault());
 
   /* ---- molette / pavé tactile ---- */
   let wAcc = 0, wT = 0;
   stage.addEventListener('wheel', e => {
     e.preventDefault();
+    if (e.ctrlKey) { zoomAt(z.s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY, false); return; }   // pincement pavé tactile / Ctrl+molette
+    if (z.s > 1.001) { z.tx -= e.deltaX; z.ty -= e.deltaY; applyZoom(false); return; }
     const now = performance.now();
     if (busy || now - lastTurn < 380) { wAcc = 0; wT = now; return; }
     if (now - wT > 220) wAcc = 0;
@@ -421,8 +514,11 @@
     }
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     const k = e.key;
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); turn(1); }
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); turn(-1); }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); resetZoom(false); turn(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); resetZoom(false); turn(-1); }
+    else if (k === '+' || k === '=') zoomAt(z.s * 1.4, innerWidth / 2, innerHeight / 2, true);
+    else if (k === '-') zoomAt(z.s / 1.4, innerWidth / 2, innerHeight / 2, true);
+    else if (k === '0') resetZoom(true);
     else if (k === 'Home') jump(0);
     else if (k === 'End') jump(LAST);
     else if (k === 'Escape') showHome();
@@ -443,9 +539,11 @@
   addEventListener('mousemove', e => { if (!reader.hidden && (e.clientY < 90 || e.clientY > innerHeight - 110)) wake(); });
 
   $('homeBtn').addEventListener('click', showHome);
+  $('zoomBtn').addEventListener('click', () => { toggleZoom(); wake(); });
+  addEventListener('resize', () => applyZoom(false));
   $('chap').addEventListener('change', e => { jump(+e.target.value); wake(); });
   const range = $('range');
-  range.addEventListener('input', () => { const v = +range.value; $('count').textContent = v === 0 ? 'Couverture' : `${v} / ${LAST}`; wake(); });
+  range.addEventListener('input', () => { $('count').textContent = label(+range.value); wake(); });
   range.addEventListener('change', () => jump(+range.value));
 
   const fsBtn = $('fs');
