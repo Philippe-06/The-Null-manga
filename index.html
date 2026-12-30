@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NULL — Tome 1 : Déconnecté</title>
+<meta name="description" content="Cotonou, 2079. À dix-huit ans, tout le monde reçoit la Clé. Tout le monde, sauf Philippe. Lisez gratuitement le tome 1 du manga NULL, par PhilipNs20.">
+<meta name="theme-color" content="#050608">
+<meta property="og:type" content="book">
+<meta property="og:title" content="NULL — Tome 1 : Déconnecté">
+<meta property="og:description" content="Cotonou, 2079. Tout le monde reçoit la Clé. Sauf Philippe. Lisez le tome 1 gratuitement.">
+<meta property="og:image" content="/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/pages/00.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- 1. Intro : le texte s'écrit -->
+<section id="intro" class="screen" aria-label="Introduction">
+  <div class="term" id="term">
+    <div class="term-head"><span class="dot"></span>RÉSEAU // CONNEXION ENTRANTE</div>
+    <div id="type" class="type" aria-live="polite"></div>
+  </div>
+  <button id="skip" class="skip" type="button">Passer ›</button>
+</section>
+
+<!-- 2. Effet de pixelisation -->
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- 3. Accueil : la couverture -->
+<section id="home" class="screen" hidden aria-label="Accueil">
+  <div class="cover-wrap" id="coverWrap">
+    <img id="cover" src="/pages/00.webp" alt="Couverture de NULL, tome 1 : Déconnecté" width="1240" height="1754" decoding="async">
+  </div>
+  <div class="cta">
+    <button id="read" class="btn" type="button">Lire le manga</button>
+    <button id="resume" class="btn ghost" type="button" hidden></button>
+  </div>
+  <button id="replay" class="link" type="button">Revoir l'intro</button>
+</section>
+
+<!-- 4. Lecteur : les pages tournent -->
+<section id="reader" class="screen" hidden aria-label="Lecteur">
+  <div class="stage" id="stage">
+    <div class="book" id="book">
+      <div class="page base"><img id="baseImg" alt="" draggable="false"><div class="shade" id="shade"></div></div>
+      <div class="flip" id="flip">
+        <div class="face front"><img id="flipImg" alt="" draggable="false"><div class="gloss" id="gloss"></div></div>
+        <div class="face back" id="back"></div>
+      </div>
+    </div>
+  </div>
+
+  <header class="bar top">
+    <button id="homeBtn" class="icon" type="button" aria-label="Retour à l'accueil">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <select id="chap" aria-label="Chapitres">
+      <option value="0">Couverture</option>
+      <option value="1">Chapitre 1 · Déconnecté</option>
+      <option value="20">Chapitre 2 · Le Réveil</option>
+      <option value="41">Chapitre 3 · La Cellule Fâ</option>
+      <option value="56">Chapitre 4 · La Nuit des Brèches</option>
+    </select>
+    <span id="count" class="count">1 / 82</span>
+    <button id="fs" class="icon" type="button" aria-label="Plein écran">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <footer class="bar bottom">
+    <input id="range" type="range" min="0" max="82" value="1" aria-label="Aller à la page">
+    <p id="hint" class="hint">Glisse vers le haut, fais défiler ou touche le bord droit pour tourner la page</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+</section>
+
+<script src="/js/app.js" defer></script>
+</body>
+</html>
