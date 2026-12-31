@@ -1,4 +1,4 @@
-/* THE NULL · lecteur en ligne (tomes 1 et 2)
+/* THE NULL · lecteur en ligne (tomes 1 à 3)
    Intro (texte qui s'écrit) → pixelisation → couverture → lecteur à pages qui tournent */
 (() => {
   'use strict';
@@ -10,9 +10,12 @@
          chap: [[0, 'Couverture'], [1, 'Chapitre 1 · Déconnecté'], [20, 'Chapitre 2 · Le Réveil'], [41, 'Chapitre 3 · La Cellule Fâ'], [56, 'Chapitre 4 · La Nuit des Brèches'], [83, 'À suivre']] },
     2: { title: 'Agoo', dir: '/pages/t2/', last: 83, pages: 82, thumbs: '/thumbs/t2.webp',
          desc: 'Les mains captent, les pieds frappent. Un piège sur le Pont-Haut, deux Généraux… et Kuon.',
-         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #00 · Philippe'], [2, 'Chapitre 5 · Agoo'], [21, 'Fichier Fâ #01 · L\'Àṣẹ'], [22, 'Chapitre 6 · Le Traceur'], [41, 'Fichier Fâ #02 · Agoo et les Clauses'], [42, 'Chapitre 7 · Le Pont-Haut'], [65, 'Fichier Fâ #03 · Kuon'], [66, 'Chapitre 8 · Éraflure'], [83, 'À suivre · Tome 3']] }
+         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #00 · Philippe'], [2, 'Chapitre 5 · Agoo'], [21, 'Fichier Fâ #01 · L\'Àṣẹ'], [22, 'Chapitre 6 · Le Traceur'], [41, 'Fichier Fâ #02 · Agoo et les Clauses'], [42, 'Chapitre 7 · Le Pont-Haut'], [65, 'Fichier Fâ #03 · Kuon'], [66, 'Chapitre 8 · Éraflure'], [83, 'À suivre · Tome 3']] },
+    3: { title: 'Signal perdu', dir: '/pages/t3/', last: 81, pages: 80, thumbs: '/thumbs/t3p.webp',
+         desc: 'Le NULL est mort. Ses amis continuent sans lui… et une silhouette en capuche rôde la nuit.',
+         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #04 · Les effacés'], [2, 'Chapitre 9 · Après la pluie'], [21, 'Fichier Fâ #05 · Les Matières'], [22, 'Chapitre 10 · Vapeur contre Flamme'], [41, 'Fichier Fâ #06 · La source'], [42, 'Chapitre 11 · Sauvegarde'], [61, 'Fichier Fâ #07 · Sauvegarde'], [62, 'Chapitre 12 · Signal perdu'], [81, 'À suivre · Tome 4']] }
   };
-  const SOON = { 3: { title: 'Signal perdu', cover: '/thumbs/t3.webp' } };
+  const SOON = { 4: { title: '0x00', cover: '/thumbs/t4.webp' } };
   let tome = 1, LAST = 83, PAGES = 82;
   const KEY = (t = tome) => `null-t${t}-page`;
   const SEEN = 'null-t1-intro';
