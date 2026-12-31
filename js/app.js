@@ -1,13 +1,22 @@
-/* NULL — Tome 1 · lecteur en ligne
+/* THE NULL · lecteur en ligne (tomes 1 et 2)
    Intro (texte qui s'écrit) → pixelisation → couverture → lecteur à pages qui tournent */
 (() => {
   'use strict';
 
-  const LAST = 83;                       // 0 = couverture, 1-82 = pages, 83 = « À suivre »
-  const PAGES = 82;
-  const KEY = 'null-t1-page';
+  // 0 = couverture, 1-82 = pages, 83 = « À suivre »
+  const TOMES = {
+    1: { title: 'Déconnecté', dir: '/pages/', last: 83, pages: 82, thumbs: '/thumbs/t1.webp',
+         desc: 'Cotonou, 2079. Philippe, rejeté par la Clé, est le seul à se souvenir de ceux que les Effaceurs font disparaître.',
+         chap: [[0, 'Couverture'], [1, 'Chapitre 1 · Déconnecté'], [20, 'Chapitre 2 · Le Réveil'], [41, 'Chapitre 3 · La Cellule Fâ'], [56, 'Chapitre 4 · La Nuit des Brèches'], [83, 'À suivre']] },
+    2: { title: 'Agoo', dir: '/pages/t2/', last: 83, pages: 82, thumbs: '/thumbs/t2.webp',
+         desc: 'Les mains captent, les pieds frappent. Un piège sur le Pont-Haut, deux Généraux… et Kuon.',
+         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #00 · Philippe'], [2, 'Chapitre 5 · Agoo'], [21, 'Fichier Fâ #01 · L\'Àṣẹ'], [22, 'Chapitre 6 · Le Traceur'], [41, 'Fichier Fâ #02 · Agoo et les Clauses'], [42, 'Chapitre 7 · Le Pont-Haut'], [65, 'Fichier Fâ #03 · Kuon'], [66, 'Chapitre 8 · Éraflure'], [83, 'À suivre · Tome 3']] }
+  };
+  const SOON = { 3: { title: 'Signal perdu', cover: '/thumbs/t3.webp' } };
+  let tome = 1, LAST = 83, PAGES = 82;
+  const KEY = (t = tome) => `null-t${t}-page`;
   const SEEN = 'null-t1-intro';
-  const src = i => `/pages/${String(i).padStart(2, '0')}.webp`;
+  const src = (i, t = tome) => `${TOMES[t].dir}${String(i).padStart(2, '0')}.webp`;
   const $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,13 +29,14 @@
   const cache = new Map();
   function load(i) {
     if (i < 0 || i > LAST) return Promise.resolve(null);
-    if (!cache.has(i)) {
+    const k = tome + ':' + i;
+    if (!cache.has(k)) {
       const im = new Image();
       im.decoding = 'async';
       im.src = src(i);
-      cache.set(i, (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im));
+      cache.set(k, (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => im));
     }
-    return cache.get(i);
+    return cache.get(k);
   }
   function preloadAround(i) { [1, 2, 3, -1, -2].forEach(d => load(i + d)); }
 
@@ -226,20 +236,25 @@
     $('reader').hidden = true;
     $('home').classList.remove('pre');
     $('home').hidden = false;
+    $('library').hidden = true;
     if (location.hash) history.replaceState(null, '', location.pathname);
     updateResume();
     focusRead();
   }
   function focusRead() { setTimeout(() => $('read').focus({ preventScroll: true }), 50); updateResume(); }
   function updateResume() {
-    const saved = parseInt(store.get(KEY), 10);
+    const lt = TOMES[+store.get('null-last-tome')] ? +store.get('null-last-tome') : 1;
+    const saved = parseInt(store.get(KEY(lt)), 10);
     const btn = $('resume');
-    if (saved > 1 && saved <= PAGES) { btn.hidden = false; btn.textContent = `Reprendre page ${saved}`; btn.dataset.page = saved; }
-    else btn.hidden = true;
+    if (saved > 1 && saved <= TOMES[lt].pages) {
+      btn.hidden = false; btn.textContent = `Reprendre · tome ${lt}, page ${saved}`;
+      btn.dataset.page = saved; btn.dataset.tome = lt;
+    } else btn.hidden = true;
   }
 
-  $('read').addEventListener('click', () => openReader(1));
-  $('resume').addEventListener('click', e => openReader(parseInt(e.currentTarget.dataset.page, 10) || 1));
+  $('read').addEventListener('click', () => openReader(1, 1));
+  $('resume').addEventListener('click', e => openReader(parseInt(e.currentTarget.dataset.page, 10) || 1, +e.currentTarget.dataset.tome || 1));
+  $('libBtn').addEventListener('click', () => openLibrary());
   $('replay').addEventListener('click', playIntro);
 
   // légère inclinaison 3D de la couverture (souris)
@@ -264,10 +279,21 @@
   const shade = $('shade'), gloss = $('gloss'), back = $('back');
   let idx = 1, busy = false, lastTurn = 0, calmTimer = 0;
 
-  function openReader(page) {
+  function setTome(t) {
+    t = TOMES[t] ? t : 1;
+    if (t === tome && $('chap').options.length) return;
+    tome = t; LAST = TOMES[t].last; PAGES = TOMES[t].pages;
+    $('chap').innerHTML = TOMES[t].chap.map(([p, n]) => `<option value="${p}">${n}</option>`).join('');
+    $('range').max = LAST;
+    $('tomeTag').textContent = `Tome ${t}`;
+  }
+
+  function openReader(page, t = tome) {
     introRun++;
+    setTome(t);
     $('intro').hidden = true;
     $('home').hidden = true;
+    $('library').hidden = true;
     reader.hidden = false;
     show(clamp(page, 0, LAST));
     wake();
@@ -287,8 +313,8 @@
     let cur = '0';
     for (const o of chap.options) if (+o.value <= i) cur = o.value;
     chap.value = cur;
-    if (i > 0 && i <= PAGES) store.set(KEY, String(i));
-    history.replaceState(null, '', `#p${i}`);
+    if (i > 0 && i <= PAGES) { store.set(KEY(), String(i)); store.set('null-last-tome', String(tome)); }
+    history.replaceState(null, '', tome === 1 ? `#p${i}` : `#t${tome}p${i}`);
     preloadAround(i);
   }
 
@@ -323,8 +349,19 @@
     if (z.s > 1.001) resetZoom(true); else zoomAt(2.2, cx, cy, true);
   }
 
+  /* ---- sens de lecture : manga (droite → gauche) par défaut ---- */
+  let rtl = store.get('null-dir') !== 'ltr';
+  function applyDir() {
+    book.classList.toggle('rtl', rtl);
+    $('dirBtn').textContent = rtl ? 'Manga ←' : 'Occidental →';
+    $('dirBtn').setAttribute('aria-label', rtl ? 'Sens de lecture : manga, de droite à gauche' : 'Sens de lecture : occidental, de gauche à droite');
+    $('hint').textContent = rtl
+      ? 'Sens manga : glisse vers la droite ou touche le bord gauche pour tourner · Pince pour zoomer'
+      : 'Glisse vers la gauche ou touche le bord droit pour tourner · Pince pour zoomer';
+  }
+
   function setAngle(a) {              // a ∈ [-180, 0]
-    flip.style.transform = `rotateY(${a.toFixed(2)}deg)`;
+    flip.style.transform = `rotateY(${(rtl ? -a : a).toFixed(2)}deg)`;
     const t = Math.abs(a) / 180;
     shade.style.opacity = (0.55 * (1 - t)).toFixed(3);
     gloss.style.opacity = (Math.sin(t * Math.PI) * 0.95).toFixed(3);
@@ -335,7 +372,11 @@
   function begin(dir) {
     const target = idx + dir;
     if (target < 0) return null;
-    if (target > LAST) { toast('<b>Fin du tome 1</b><br>La suite arrive bientôt.'); return null; }
+    if (target > LAST) {
+      if (TOMES[tome + 1]) { const nt = tome + 1; toast(`<b>Tome ${nt} · ${TOMES[nt].title}</b><br>Bonne lecture !`); setTimeout(() => openReader(0, nt), 60); }
+      else toast(`<b>Fin du tome ${tome}</b><br>La suite arrive bientôt.`);
+      return null;
+    }
     if (dir > 0) {
       flipImg.src = src(idx);
       flip.style.visibility = 'visible';
@@ -400,8 +441,9 @@
     if (z.s > 1.001) return;                       // zoomé : on attend un éventuel double-toucher
     const b = book.getBoundingClientRect();
     const x = (e.clientX - b.left) / b.width;
-    if (x > 0.68) turn(1);
-    else if (x < 0.32) turn(-1);
+    const right = x > 0.68, left = x < 0.32;
+    if (right) turn(rtl ? -1 : 1);
+    else if (left) turn(rtl ? 1 : -1);
     else { clearTimeout(tapTimer); tapTimer = setTimeout(toggleUI, 280); }
   }
 
@@ -448,13 +490,14 @@
     if (!drag.axis) {
       if (Math.hypot(dx, dy) < 10) return;
       drag.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
-      const d = drag.axis === 'y' ? dy : dx;
+      drag.sgn = drag.axis === 'x' && rtl ? -1 : 1;   // sens manga : glisser vers la droite = page suivante
+      const d = (drag.axis === 'y' ? dy : dx) * drag.sgn;
       busy = true;
       drag.c = begin(d < 0 ? 1 : -1);
       if (!drag.c) { busy = false; drag = null; return; }
       calm();
     }
-    const d = drag.axis === 'y' ? dy : dx;
+    const d = (drag.axis === 'y' ? dy : dx) * drag.sgn;
     const len = drag.axis === 'y' ? book.clientHeight * 0.45 : book.clientWidth * 0.9;
     drag.p = clamp((-d * drag.c.dir) / len, 0, 1);
     drag.hist.push({ t: performance.now(), d });
@@ -480,7 +523,7 @@
     if (!g.axis) { if (e.type === 'pointerup') tap(e); return; }
     if (!g.c) return;
     const h = g.hist, v = h.length > 1 ? (h[h.length - 1].d - h[0].d) / Math.max(1, h[h.length - 1].t - h[0].t) : 0;
-    const fling = (-v * g.c.dir) > 0.45;          // geste rapide dans le bon sens
+    const fling = (-v * g.sgn * g.c.dir) > 0.45;          // geste rapide dans le bon sens
     const done = g.p > 0.32 || (fling && g.p > 0.04);
     const cur = g.c.dir > 0 ? -180 * g.p : -180 * (1 - g.p);
     const to = done ? g.c.to : g.c.from;
@@ -509,13 +552,16 @@
   /* ---- clavier ---- */
   addEventListener('keydown', e => {
     if (reader.hidden) {
+      if (!$('library').hidden && e.key === 'Escape') { if (!$('tomeView').hidden) showTomes(); else showHome(); return; }
       if (!$('intro').hidden && (e.key === 'Escape' || e.key === 'Enter')) $('skip').click();
       return;
     }
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     const k = e.key;
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); resetZoom(false); turn(1); }
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); resetZoom(false); turn(-1); }
+    const fwd = ['ArrowDown', 'PageDown', ' ', rtl ? 'ArrowLeft' : 'ArrowRight'];
+    const bwd = ['ArrowUp', 'PageUp', rtl ? 'ArrowRight' : 'ArrowLeft'];
+    if (fwd.includes(k)) { e.preventDefault(); resetZoom(false); turn(1); }
+    else if (bwd.includes(k)) { e.preventDefault(); resetZoom(false); turn(-1); }
     else if (k === '+' || k === '=') zoomAt(z.s * 1.4, innerWidth / 2, innerHeight / 2, true);
     else if (k === '-') zoomAt(z.s / 1.4, innerWidth / 2, innerHeight / 2, true);
     else if (k === '0') resetZoom(true);
@@ -538,7 +584,9 @@
   });
   addEventListener('mousemove', e => { if (!reader.hidden && (e.clientY < 90 || e.clientY > innerHeight - 110)) wake(); });
 
-  $('homeBtn').addEventListener('click', showHome);
+  $('homeBtn').addEventListener('click', () => openLibrary(tome));
+  $('dirBtn').addEventListener('click', () => { rtl = !rtl; store.set('null-dir', rtl ? 'rtl' : 'ltr'); applyDir(); wake(); });
+  applyDir();
   $('zoomBtn').addEventListener('click', () => { toggleZoom(); wake(); });
   addEventListener('resize', () => applyZoom(false));
   $('chap').addEventListener('change', e => { jump(+e.target.value); wake(); });
@@ -565,13 +613,85 @@
     toastT = setTimeout(() => t.classList.remove('on'), 2400);
   }
 
+  /* ================= 5. BIBLIOTHÈQUE + RECHERCHE ================= */
+  const lib = $('library'), search = $('search');
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function openLibrary(t) {
+    introRun++;
+    $('intro').hidden = true; $('home').hidden = true; reader.hidden = true;
+    lib.hidden = false;
+    if (location.hash) history.replaceState(null, '', location.pathname);
+    if (t && TOMES[t]) showTome(t); else showTomes();
+  }
+  function showTomes() {
+    $('tomeView').hidden = true; $('tomeWrap').hidden = false;
+    renderSearch(search.value);
+    setTimeout(() => search.focus({ preventScroll: true }), 30);
+  }
+  function card(t) {
+    const T = TOMES[t];
+    return `<button class="tcard" data-tome="${t}" type="button">
+      <img src="${src(0, t)}" alt="" loading="lazy" width="1240" height="1754">
+      <span class="tnum">TOME ${t}</span><span class="tname">${T.title}</span><span class="tdesc">${T.desc}</span>
+      <span class="tpages">${T.pages} pages · ${T.chap.filter(c => /^Chapitre/.test(c[1])).length} chapitres</span></button>`;
+  }
+  function renderSearch(q) {
+    const box = $('tomeList'), n = norm(q.trim());
+    let html = '';
+    // « t2 17 », « tome 2 page 17 », « 17 »
+    const m = /^(?:t(?:ome)?\s*(\d+)[\s,·-]*)?(?:p(?:age)?\s*)?(\d{1,2})$/.exec(n);
+    if (n && m) {
+      const t = TOMES[+m[1]] ? +m[1] : (m[1] ? 0 : tome);
+      const p = +m[2];
+      if (t && p <= TOMES[t].last) html += `<button class="hit" data-tome="${t}" data-page="${p}" type="button">Aller au tome ${t}, page ${p} ›</button>`;
+    }
+    if (n && !m) {
+      for (const t of Object.keys(TOMES)) for (const [p, name] of TOMES[t].chap) {
+        if (norm(name).includes(n)) html += `<button class="hit" data-tome="${t}" data-page="${p}" type="button">Tome ${t} · ${name} <small>page ${p}</small> ›</button>`;
+      }
+    }
+    const tomes = Object.keys(TOMES).filter(t => !n || m || norm(`tome ${t} ${TOMES[t].title} ${TOMES[t].desc} ${TOMES[t].chap.map(c => c[1]).join(' ')}`).includes(n));
+    html += `<div class="tgrid">${tomes.map(card).join('')}`;
+    if (!n) for (const t of Object.keys(SOON)) html += `<div class="tcard soon"><img src="${SOON[t].cover}" alt="" loading="lazy" width="620" height="877"><span class="tnum">TOME ${t}</span><span class="tname">${SOON[t].title}</span><span class="tdesc">Bientôt…</span></div>`;
+    html += '</div>';
+    if (n && !tomes.length && !html.includes('hit')) html = '<p class="none">Aucun résultat. Essaie « tome 2 », « Kuon », « Pont-Haut » ou « t2 17 ».</p>';
+    box.innerHTML = html;
+  }
+  function showTome(t) {
+    const T = TOMES[t];
+    $('tomeWrap').hidden = true; $('tomeView').hidden = false;
+    $('tvTitle').textContent = `Tome ${t} · ${T.title}`;
+    $('tvRead').onclick = () => openReader(0, +t);
+    $('tvChaps').innerHTML = T.chap.map(([p, n]) => `<button class="chip" data-tome="${t}" data-page="${p}" type="button">${n}</button>`).join('');
+    const cols = 12, rows = Math.ceil((T.last + 1) / cols);
+    let g = '';
+    for (let i = 0; i <= T.last; i++) {
+      const x = (i % cols) / (cols - 1) * 100, y = Math.floor(i / cols) / (rows - 1) * 100;
+      g += `<button class="thumb" data-tome="${t}" data-page="${i}" type="button" aria-label="${i === 0 ? 'Couverture' : i > T.pages ? 'À suivre' : 'Page ' + i}" style="background-image:url(${T.thumbs});background-size:${cols * 100}% ${rows * 100}%;background-position:${x}% ${y}%"><span>${i === 0 ? 'C' : i > T.pages ? '›' : i}</span></button>`;
+    }
+    $('tvGrid').innerHTML = g;
+    lib.scrollTop = 0;
+  }
+  search.addEventListener('input', () => renderSearch(search.value));
+  lib.addEventListener('click', e => {
+    const b = e.target.closest('[data-tome]');
+    if (!b || b.classList.contains('soon')) return;
+    if (b.dataset.page !== undefined) openReader(+b.dataset.page, +b.dataset.tome);
+    else showTome(+b.dataset.tome);
+  });
+  $('libBack').addEventListener('click', () => { if (!$('tomeView').hidden) showTomes(); else showHome(); });
+
   /* ================= démarrage ================= */
-  const m = /^#p(\d+)$/.exec(location.hash);
-  if (m) openReader(parseInt(m[1], 10));
+  const HASH = /^#(?:t(\d+))?p(\d+)$/;
+  const m = HASH.exec(location.hash);
+  if (m) openReader(parseInt(m[2], 10), +(m[1] || 1));
+  else if (location.hash === '#bibliotheque') openLibrary();
   else playIntro();
 
   addEventListener('hashchange', () => {
-    const h = /^#p(\d+)$/.exec(location.hash);
-    if (h && +h[1] !== idx) { if (reader.hidden) openReader(+h[1]); else jump(clamp(+h[1], 0, LAST)); }
+    const h = HASH.exec(location.hash);
+    if (!h) return;
+    const t = +(h[1] || 1), p = +h[2];
+    if (reader.hidden || t !== tome) openReader(p, t); else if (p !== idx) jump(clamp(p, 0, LAST));
   });
 })();

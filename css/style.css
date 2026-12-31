@@ -107,3 +107,43 @@ button{cursor:pointer;background:none;border:0}
   .btn{animation:none}
   .dot,.caret{animation:none}
 }
+
+/* ---------- 3 bis. Bibliothèque ---------- */
+#library{overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(90% 60% at 50% 0%,#0c1a20 0%,var(--bg) 70%);
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.libhead{display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto 18px}
+.libhead h1{font-size:22px;letter-spacing:.06em}
+#tomeWrap,#tomeView{max-width:1100px;margin:0 auto}
+.searchbox{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border:1px solid #23323a;border-radius:999px;background:#0b1013;color:var(--mute)}
+.searchbox:focus-within{border-color:var(--cy)}
+#search{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;color:var(--ink)}
+.hit{display:block;width:100%;text-align:left;margin-top:10px;padding:13px 16px;border-radius:12px;background:#0d151a;border:1px solid #1d2c33;font-size:15px}
+.hit:hover{border-color:var(--cy)}.hit small{color:var(--mute);margin-left:6px}
+.none{margin-top:24px;color:var(--mute);text-align:center}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:20px}
+.tcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px;border-radius:14px;background:#0b1013;border:1px solid #182329;transition:transform .2s,border-color .2s}
+.tcard:hover{transform:translateY(-3px);border-color:var(--cy)}
+.tcard img{width:100%;height:auto;aspect-ratio:1240/1754;object-fit:cover;border-radius:6px;margin-bottom:6px;background:#000}
+.tnum{font:700 11px var(--mono);letter-spacing:.25em;color:var(--cy)}
+.tname{font-size:19px;font-weight:800}
+.tdesc{font-size:13px;line-height:1.45;color:#9db0ba}
+.tpages{font-size:12px;color:var(--mute);margin-top:4px}
+.tcard.soon{opacity:.75;cursor:default}.tcard.soon:hover{transform:none;border-color:#182329}
+.tvhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tvhead h2{font-size:22px}.tvhead .btn{animation:none;padding:11px 22px;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 6px;scrollbar-width:none}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1px solid #23323a;background:#0b1013;font-size:13px;white-space:nowrap}
+.chip:hover{border-color:var(--cy);color:var(--cy)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}
+.thumb{position:relative;aspect-ratio:160/226;border-radius:5px;background-repeat:no-repeat;background-color:#111;border:1px solid #1a252b;overflow:hidden}
+.thumb:hover{border-color:var(--cy);transform:scale(1.03)}
+.thumb span{position:absolute;right:4px;bottom:4px;min-width:22px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.78);font:600 11px var(--mono);text-align:center}
+
+/* lecteur : tome, sens de lecture */
+.tag{font:700 11px var(--mono);letter-spacing:.2em;color:var(--cy);white-space:nowrap}
+.pill{height:34px;padding:0 12px;border-radius:999px;border:1px solid #27343b;background:#0d1115;font-size:12px;white-space:nowrap}
+.book.rtl .flip{transform-origin:100% 50%}
+.book.rtl .shade{background:linear-gradient(to left,rgba(0,0,0,.6),rgba(0,0,0,.2) 70%,rgba(0,0,0,.05))}
+.book.rtl .gloss{background:linear-gradient(to right,rgba(0,0,0,.45) 0%,rgba(0,0,0,.1) 30%,rgba(255,255,255,.12) 60%,transparent 80%)}
+.book.rtl .back{background:linear-gradient(to right,#cfccc4 0%,#ebe8e1 18%,#f2efe9 60%,#e2dfd8 100%)}
+@media (max-width:560px){#chap{max-width:150px}.tag{display:none}.pill{padding:0 9px}}

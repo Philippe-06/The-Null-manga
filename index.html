@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The NULL — Tome 1 : Déconnecté</title>
+<title>The NULL — Lire le manga en ligne</title>
 <meta name="description" content="Cotonou, 2079. À dix-huit ans, tout le monde reçoit la Clé. Tout le monde, sauf Philippe. Lisez gratuitement le tome 1 du manga The NULL, par PhilipNs20.">
 <meta name="theme-color" content="#050608">
 <meta property="og:type" content="book">
@@ -37,8 +37,31 @@
   <div class="cta">
     <button id="read" class="btn" type="button">Lire le manga</button>
     <button id="resume" class="btn ghost" type="button" hidden></button>
+    <button id="libBtn" class="btn ghost" type="button">Bibliothèque</button>
   </div>
   <button id="replay" class="link" type="button">Revoir l'intro</button>
+</section>
+
+<!-- 3 bis. Bibliothèque + recherche -->
+<section id="library" class="screen" hidden aria-label="Bibliothèque">
+  <header class="libhead">
+    <button id="libBack" class="icon" type="button" aria-label="Retour">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <h1>Bibliothèque</h1>
+  </header>
+  <div id="tomeWrap">
+    <label class="searchbox">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Chercher un tome, un chapitre, ou « t2 17 »" autocomplete="off" aria-label="Rechercher">
+    </label>
+    <div id="tomeList"></div>
+  </div>
+  <div id="tomeView" hidden>
+    <div class="tvhead"><h2 id="tvTitle"></h2><button id="tvRead" class="btn" type="button">Lire depuis le début</button></div>
+    <div id="tvChaps" class="chips"></div>
+    <div id="tvGrid" class="thumbs"></div>
+  </div>
 </section>
 
 <!-- 4. Lecteur : les pages tournent -->
@@ -57,14 +80,10 @@
     <button id="homeBtn" class="icon" type="button" aria-label="Retour à l'accueil">
       <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <select id="chap" aria-label="Chapitres">
-      <option value="0">Couverture</option>
-      <option value="1">Chapitre 1 · Déconnecté</option>
-      <option value="20">Chapitre 2 · Le Réveil</option>
-      <option value="41">Chapitre 3 · La Cellule Fâ</option>
-      <option value="56">Chapitre 4 · La Nuit des Brèches</option>
-    </select>
+    <span id="tomeTag" class="tag">Tome 1</span>
+    <select id="chap" aria-label="Chapitres"></select>
     <span id="count" class="count">1 / 82</span>
+    <button id="dirBtn" class="pill" type="button">Manga ←</button>
     <button id="zoomBtn" class="icon" type="button" aria-label="Zoomer">
       <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
