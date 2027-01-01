@@ -1,4 +1,4 @@
-/* THE NULL · lecteur en ligne (tomes 1 à 3)
+/* THE NULL · lecteur en ligne (tomes 1 à 4)
    Intro (texte qui s'écrit) → pixelisation → couverture → lecteur à pages qui tournent */
 (() => {
   'use strict';
@@ -13,9 +13,12 @@
          chap: [[0, 'Couverture'], [1, 'Fichier Fâ #00 · Philippe'], [2, 'Chapitre 5 · Agoo'], [21, 'Fichier Fâ #01 · L\'Àṣẹ'], [22, 'Chapitre 6 · Le Traceur'], [41, 'Fichier Fâ #02 · Agoo et les Clauses'], [42, 'Chapitre 7 · Le Pont-Haut'], [65, 'Fichier Fâ #03 · Kuon'], [66, 'Chapitre 8 · Éraflure'], [83, 'À suivre · Tome 3']] },
     3: { title: 'Signal perdu', dir: '/pages/t3/', last: 81, pages: 80, thumbs: '/thumbs/t3p.webp',
          desc: 'Le NULL est mort. Ses amis continuent sans lui… et une silhouette en capuche rôde la nuit.',
-         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #04 · Les effacés'], [2, 'Chapitre 9 · Après la pluie'], [21, 'Fichier Fâ #05 · Les Matières'], [22, 'Chapitre 10 · Vapeur contre Flamme'], [41, 'Fichier Fâ #06 · La source'], [42, 'Chapitre 11 · Sauvegarde'], [61, 'Fichier Fâ #07 · Sauvegarde'], [62, 'Chapitre 12 · Signal perdu'], [81, 'À suivre · Tome 4']] }
+         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #04 · Les effacés'], [2, 'Chapitre 9 · Après la pluie'], [21, 'Fichier Fâ #05 · Les Matières'], [22, 'Chapitre 10 · Vapeur contre Flamme'], [41, 'Fichier Fâ #06 · La source'], [42, 'Chapitre 11 · Sauvegarde'], [61, 'Fichier Fâ #07 · Sauvegarde'], [62, 'Chapitre 12 · Signal perdu'], [81, 'À suivre · Tome 4']] },
+    4: { title: '0x00', dir: '/pages/t4/', last: 82, pages: 80, thumbs: '/thumbs/t4p.webp',
+         desc: 'Le NULL revient. Le vrai combat contre Kuon, sous la ville, au pied de la source.',
+         chap: [[0, 'Couverture'], [1, 'Fichier Fâ #08 · Le retour'], [2, 'Chapitre 13 · Agoo'], [21, 'Fichier Fâ #09 · Les parents'], [22, 'Chapitre 14 · L\'eau et la pierre'], [41, 'Fichier Fâ #10 · Kuon'], [42, 'Chapitre 15 · Sous la ville'], [61, 'Fichier Fâ #11 · Les 7 points'], [62, 'Chapitre 16 · Remise à zéro'], [74, 'La leçon de Chibi-Philippe'], [81, 'Merci !']] }
   };
-  const SOON = { 4: { title: '0x00', cover: '/thumbs/t4.webp' } };
+  const SOON = {};
   let tome = 1, LAST = 83, PAGES = 82;
   const KEY = (t = tome) => `null-t${t}-page`;
   const SEEN = 'null-t1-intro';
